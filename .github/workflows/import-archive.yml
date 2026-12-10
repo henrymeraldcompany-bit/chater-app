@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'chater-source.zip'
+      - '*.zip'
       - '.github/workflows/import-archive.yml'
   workflow_dispatch:
 
@@ -29,13 +29,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Unpack the original project into the repository root
+      - name: Unpack the uploaded project archive into the repository root
         shell: bash
         run: |
           set -euo pipefail
-          test -f chater-source.zip
+          mapfile -t archives < <(find . -maxdepth 1 -type f -iname '*.zip' -print)
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "Expected exactly one ZIP archive in the repository root; found ${#archives[@]}." >&2
+            exit 1
+          fi
+          archive="${archives[0]}"
           mkdir -p /tmp/chater-unpacked
-          unzip -q chater-source.zip -d /tmp/chater-unpacked
+          unzip -q "$archive" -d /tmp/chater-unpacked
           if [ -f /tmp/chater-unpacked/chater-app/package.json ]; then
             source_dir=/tmp/chater-unpacked/chater-app
           elif [ -f /tmp/chater-unpacked/package.json ]; then
@@ -48,7 +53,7 @@ jobs:
           test -f "$source_dir/worker/src/index.ts"
           test -f "$source_dir/worker/migrations/0001_init.sql"
           cp -a "$source_dir/." .
-          rm -f chater-source.zip
+          rm -f "$archive"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
@@ -120,8 +125,6 @@ jobs:
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Install Worker dependencies
         working-directory: worker
