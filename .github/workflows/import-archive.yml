@@ -34,7 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           if compgen -G 'chater-source.part*' > /dev/null; then
-            cat chater-source.part* | base64 --decode > chater-source.zip
+            cat chater-source.part* > chater-source.zip
           fi
           mapfile -t archives < <(find . -maxdepth 1 -type f -iname '*.zip' -print)
           if [ "${#archives[@]}" -ne 1 ]; then
