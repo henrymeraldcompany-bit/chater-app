@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '*.zip'
+      - 'chater-source.part*'
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if compgen -G 'chater-source.part*' > /dev/null; then
+            cat chater-source.part* | base64 --decode > chater-source.zip
+          fi
           mapfile -t archives < <(find . -maxdepth 1 -type f -iname '*.zip' -print)
           if [ "${#archives[@]}" -ne 1 ]; then
             echo "Expected exactly one ZIP archive in the repository root; found ${#archives[@]}." >&2
@@ -52,7 +56,7 @@ jobs:
           test -f "$source_dir/worker/src/index.ts"
           test -f "$source_dir/worker/migrations/0001_init.sql"
           cp -a "$source_dir/." .
-          rm -f "$archive"
+          rm -f "$archive" chater-source.part*
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
